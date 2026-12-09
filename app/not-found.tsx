@@ -1,51 +1,39 @@
 "use client";
 
-import { motion } from "framer-motion";
 import Link from "next/link";
+import { ArrowLeft, PawPrint } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-sky-50 to-sky-100">
-      <main className="text-center px-6">
-        <motion.h1
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="text-8xl md:text-9xl font-bold text-gray-900 mb-4"
-        >
+    <div className="min-h-screen flex items-center justify-center bg-[#FBF6EE] px-6">
+      <main className="max-w-md text-center">
+        <div className="mx-auto mb-6 flex size-14 items-center justify-center rounded-2xl bg-[#FDECE1] text-[#D95B16]">
+          <PawPrint className="size-7" aria-hidden="true" />
+        </div>
+
+        <p className="font-[var(--font-display)] text-7xl md:text-8xl font-medium tracking-tight text-[#111C2D] mb-3">
           404
-        </motion.h1>
+        </p>
 
-        <motion.h2
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.6, delay: 0.2 }}
-          className="text-2xl md:text-3xl font-semibold text-gray-800 mb-4"
-        >
+        <h1 className="font-[var(--font-display)] text-2xl md:text-3xl font-medium text-[#111C2D] mb-3">
           Page not found
-        </motion.h2>
+        </h1>
 
-        <motion.p
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.6, delay: 0.4 }}
-          className="text-lg text-gray-600 mb-8 max-w-md mx-auto"
-        >
-          The page you&apos;re looking for doesn&apos;t exist or has been moved.
-        </motion.p>
+        <p className="text-base text-[#526072] mb-8 leading-relaxed">
+          Looks like this trail wandered off the block. Head back home to see
+          our South Austin mobile grooming schedule and pricing.
+        </p>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.6 }}
-        >
-          <Link href="/">
-            <Button variant="default" size="lg" className="bg-orange-500 hover:bg-orange-600 text-white">
-              Go Home
-            </Button>
-          </Link>
-        </motion.div>
+        <Link href="/">
+          <Button
+            size="lg"
+            className="rounded-full bg-[#D95B16] hover:bg-[#BA4A0E] text-white px-7 py-6 text-sm font-semibold"
+          >
+            <ArrowLeft className="mr-2 size-4" aria-hidden="true" />
+            Go Home
+          </Button>
+        </Link>
       </main>
     </div>
   );

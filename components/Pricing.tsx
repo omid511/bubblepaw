@@ -1,8 +1,10 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { Check, Sparkles, Wind } from "lucide-react";
+import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Check, Sparkles, Wind, ChevronDown, ArrowRight } from "lucide-react";
 import { pricing } from "@/config/pricing";
+import { cn } from "@/lib/utils";
 
 const mainServices = pricing.filter(
   (p) => !p.name.startsWith("Teeth") && !p.name.startsWith("De-shed")
@@ -24,99 +26,227 @@ const SERVICE_SLUGS: Record<string, string> = {
   "De-shed Treatment": "de-shed",
 };
 
+const SIZE_TIERS = [
+  {
+    id: "Small (under 20 lbs)",
+    label: "Small",
+    weight: "Under 20 lbs",
+    bump: { "Full Groom": 0, "Bath & Brush": 0, "Nail Trim Only": 0 },
+  },
+  {
+    id: "Medium (20-50 lbs)",
+    label: "Medium",
+    weight: "20–50 lbs",
+    bump: { "Full Groom": 15, "Bath & Brush": 10, "Nail Trim Only": 0 },
+  },
+  {
+    id: "Large (50+ lbs)",
+    label: "Large",
+    weight: "50+ lbs",
+    bump: { "Full Groom": 35, "Bath & Brush": 25, "Nail Trim Only": 5 },
+  },
+] as const;
+
+const FAQ_ITEMS = [
+  {
+    q: "Do you need my water hose or electrical outlet?",
+    a: "Nope! Our van is 100% self-contained with its own warm water tank, generator, climate control, and gray-water recovery. We just need a safe place to park near your home.",
+  },
+  {
+    q: "What if my dog is anxious, senior, or a nervous rescue?",
+    a: "That's why Bubble Paws exists. Because every appointment is strictly one-on-one with zero other dogs barking or waiting in crates, we move at your dog's pace and take calm breaks whenever needed.",
+  },
+  {
+    q: "What can change the final quote?",
+    a: "Prices shown are starting rates based on coat size. Heavy matting, extra-thick double coats, or extra handling time are always discussed with you upfront before we ever pick up the scissors.",
+  },
+];
+
 export default function Pricing() {
+  const [selectedSizeIdx, setSelectedSizeIdx] = useState(0);
+  const [selectedAddOns, setSelectedAddOns] = useState<string[]>([]);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+
+  const activeSize = SIZE_TIERS[selectedSizeIdx];
+
+  const addOnTotal = addOns
+    .filter((a) => selectedAddOns.includes(a.name))
+    .reduce((sum, a) => sum + a.price, 0);
+
+  function toggleAddOn(name: string) {
+    setSelectedAddOns((prev) =>
+      prev.includes(name) ? prev.filter((item) => item !== name) : [...prev, name]
+    );
+  }
+
+  function handleBook(serviceName: string) {
+    const slug = SERVICE_SLUGS[serviceName] ?? "";
+    const params = new URLSearchParams();
+    if (slug) params.set("service", slug);
+    params.set("size", activeSize.id);
+    if (selectedAddOns.length > 0) {
+      params.set("addons", selectedAddOns.join(", "));
+    }
+    window.history.replaceState(null, "", `?${params.toString()}#contact`);
+    window.dispatchEvent(
+      new CustomEvent("bubblepaws:prefill", {
+        detail: {
+          serviceSlug: slug,
+          dogSize: activeSize.id,
+          addons: selectedAddOns,
+        },
+      })
+    );
+    document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
+  }
+
   return (
-    <section id="pricing" className="scroll-mt-20 relative bg-white py-12 md:py-32 px-6 md:px-12 overflow-hidden">
-      <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
-        <div className="absolute -top-32 -right-32 w-[400px] h-[400px] rounded-full bg-[#F97316]/[0.06] hidden md:block" />
-        <div className="absolute -bottom-40 -left-40 w-[500px] h-[500px] rounded-full bg-[#0F172A]/[0.04] hidden md:block" />
-        <div className="absolute top-[30%] left-[5%] w-[150px] h-[150px] rounded-full bg-[#FEF3E2]/80" />
-        <div className="absolute bottom-[20%] right-[10%] w-[120px] h-[120px] rounded-full bg-[#E0F2FE]/70" />
-        <div className="absolute inset-0 opacity-[0.04]" style={{ backgroundImage: "radial-gradient(circle, #F97316 0.8px, transparent 0.8px)", backgroundSize: "32px 32px" }} />
-      </div>
-      <div className="absolute bottom-0 left-0 right-0 pointer-events-none z-10" aria-hidden="true">
-        <svg viewBox="0 0 1440 80" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-16 md:h-20 block" preserveAspectRatio="none">
-          <path d="M0,30 C120,55 240,15 360,40 C480,65 600,10 720,35 C840,58 960,20 1080,45 C1200,68 1320,25 1440,38 L1440,80 L0,80 Z" fill="#0F172A" />
-        </svg>
-      </div>
+    <section
+      id="pricing"
+      className="scroll-mt-20 bg-[#F3E9DB] py-18 md:py-28 border-b border-[#111C2D]/10"
+    >
+      <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
+        {/* Section header + Interactive Size Estimator */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-12">
+          <div className="max-w-xl">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#D95B16] mb-3">
+              03 &middot; Pricing
+            </p>
+            <h2 className="font-[var(--font-display)] text-3xl sm:text-4xl lg:text-5xl font-medium tracking-[-0.02em] text-[#111C2D] mb-4">
+              Simple, honest pricing
+            </h2>
+            <p className="text-base md:text-lg text-[#3B4758] leading-relaxed">
+              Every quote is confirmed upfront before we start. Choose your dog&apos;s
+              size below to see estimated starting rates right away.
+            </p>
+          </div>
 
-      <div className="mx-auto max-w-7xl relative">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          viewport={{ once: true }}
-          className="text-center mb-16"
-        >
-          <p className="text-sm font-semibold text-[#F97316] uppercase tracking-wider mb-4 font-[var(--font-accent)]">
-            Pricing
-          </p>
-          <motion.h2
-            initial={{ opacity: 0, clipPath: "inset(0 100% 0 0)" }}
-            whileInView={{ opacity: 1, clipPath: "inset(0 0% 0 0)" }}
-            transition={{ duration: 0.6, ease: "easeOut" }}
-            className="font-[var(--font-display)] text-3xl md:text-5xl font-normal leading-[1.1] tracking-tight text-[#0F172A] mb-5"
-          >
-            Simple, honest pricing
-          </motion.h2>
-          <p className="text-slate-600 text-base md:text-lg max-w-xl mx-auto">
-            Every quote is upfront — no surprises. Final price depends on breed,
-            size, and coat condition.
-          </p>
-        </motion.div>
+          {/* Interactive Size Tier Selector */}
+          <div className="bg-[#FFFDF9] border border-[#111C2D]/12 rounded-2xl p-2 shadow-xs">
+            <p className="sr-only">Select your dog size to estimate prices</p>
+            <div
+              role="radiogroup"
+              aria-label="Dog size estimate selector"
+              className="grid grid-cols-3 gap-1.5"
+            >
+              {SIZE_TIERS.map((tier, idx) => {
+                const isSelected = idx === selectedSizeIdx;
+                return (
+                  <button
+                    key={tier.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    onClick={() => setSelectedSizeIdx(idx)}
+                    className={cn(
+                      "rounded-xl px-4 py-2.5 text-left transition-all cursor-pointer",
+                      isSelected
+                        ? "bg-[#111C2D] text-[#FBF6EE] shadow-sm"
+                        : "text-[#3B4758] hover:bg-[#F3E9DB]/70"
+                    )}
+                  >
+                    <span className="block text-sm font-semibold leading-tight">
+                      {tier.label}
+                    </span>
+                    <span
+                      className={cn(
+                        "block text-[11px] mt-0.5",
+                        isSelected ? "text-[#FBF6EE]/75" : "text-[#526072]"
+                      )}
+                    >
+                      {tier.weight}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        {/* Service tiers — clean consistent geometry, no SaaS neon glow */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
           {mainServices.map((item, index) => {
-            const isPopular = index === 0;
+            const isFeatured = index === 0;
+            const sizeBump =
+              activeSize.bump[item.name as keyof typeof activeSize.bump] ?? 0;
+            const estimatedPrice = item.price + sizeBump + addOnTotal;
+
             return (
               <motion.div
                 key={item.name}
-                initial={{ opacity: 0, y: 30 }}
+                initial={{ opacity: 0, y: 18 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                whileHover={!isPopular ? { y: -4, boxShadow: "0 8px 30px rgba(0,0,0,0.08)", backgroundColor: "#FEF3E2" } : undefined}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6, delay: index * 0.1 }}
-                className={`relative rounded-xl p-5 md:p-7 transition-shadow flex flex-col ${
-                  isPopular
-                    ? "bg-[#0F172A] text-white shadow-[0_12px_60px_rgba(249,115,22,0.25)]"
-                    : "bg-white ring-1 ring-slate-200 shadow-[0_8px_40px_rgba(0,0,0,0.08)] hover:shadow-[0_12px_50px_rgba(0,0,0,0.12)] border-t-2 border-t-[#F97316]/20"
-                }`}
-              >
-                {isPopular && (
-                  <>
-                    <div className="absolute -inset-1 rounded-2xl bg-gradient-to-br from-[#F97316]/25 via-[#FEF3E2]/40 to-[#F97316]/15 blur-sm pointer-events-none -z-10" aria-hidden="true" />
-                    <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-[#F97316] text-white text-xs font-semibold uppercase tracking-wider px-4 py-1.5 rounded-full shadow-lg">
-                      Most Popular
-                    </div>
-                  </>
+                viewport={{ once: true, margin: "-40px" }}
+                transition={{ duration: 0.45, delay: index * 0.08 }}
+                className={cn(
+                  "rounded-2xl p-6 md:p-7 flex flex-col border transition-transform duration-200 hover:-translate-y-1",
+                  isFeatured
+                    ? "bg-[#111C2D] text-[#FBF6EE] border-[#111C2D] shadow-[0_18px_45px_rgba(17,28,45,0.18)]"
+                    : "bg-[#FFFDF9] text-[#111C2D] border-[#111C2D]/12 shadow-xs"
                 )}
+              >
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <h3 className="font-[var(--font-display)] text-2xl font-medium">
+                    {item.name}
+                  </h3>
+                  {isFeatured && (
+                    <span className="rounded-full bg-[#D95B16] text-white text-[11px] font-bold uppercase tracking-wider px-3 py-1">
+                      Most Popular
+                    </span>
+                  )}
+                </div>
 
-                <h3 className={`text-xl mb-1 ${isPopular ? "text-white" : "font-semibold text-[#0F172A]"}`}>
-                  {item.name}
-                </h3>
-
-                <p className={`text-sm mb-1 ${isPopular ? "text-white/60" : "text-slate-500"}`}>
+                <p
+                  className={cn(
+                    "text-sm mb-5",
+                    isFeatured ? "text-[#FBF6EE]/75" : "text-[#526072]"
+                  )}
+                >
                   {item.idealFor}
                 </p>
 
-                <div className="flex items-baseline gap-1.5 mt-4 mb-4">
-                  <span className={`text-4xl font-semibold ${isPopular ? "text-white" : "text-[#0F172A]"}`}>
-                    ${item.price}
+                <div className="flex items-baseline gap-2 mb-1">
+                  <span className="font-[var(--font-display)] text-4xl font-medium tracking-tight">
+                    ${estimatedPrice}
                   </span>
-                  <span className={`text-sm ${isPopular ? "text-white/50" : "text-slate-500"}`}>
-                    starting at
+                  <span
+                    className={cn(
+                      "text-xs font-medium",
+                      isFeatured ? "text-[#FBF6EE]/70" : "text-[#526072]"
+                    )}
+                  >
+                    est. starting ({activeSize.label.toLowerCase()}
+                    {addOnTotal > 0 ? ` + add-ons` : ""})
                   </span>
                 </div>
 
-                <p className={`text-sm mb-5 ${isPopular ? "text-white/50" : "text-slate-500"}`}>
-                  {item.duration}
+                <p
+                  className={cn(
+                    "text-xs mb-6 pb-5 border-b",
+                    isFeatured
+                      ? "text-[#FBF6EE]/65 border-white/12"
+                      : "text-[#526072] border-[#111C2D]/10"
+                  )}
+                >
+                  Typical visit: {item.duration} &middot; Base rate ${item.price}
                 </p>
 
-                <ul className="space-y-2.5 mb-6">
+                <ul className="space-y-3 mb-7">
                   {item.included.map((line) => (
                     <li key={line} className="flex items-start gap-2.5">
-                      <Check className={`size-4 mt-0.5 shrink-0 ${isPopular ? "text-[#F97316]" : "text-[#F97316]"}`} />
-                      <span className={`text-sm leading-snug ${isPopular ? "text-white/80" : "text-slate-600"}`}>
+                      <Check
+                        className={cn(
+                          "size-4 mt-0.5 shrink-0",
+                          isFeatured ? "text-[#F59E6C]" : "text-[#D95B16]"
+                        )}
+                        aria-hidden="true"
+                      />
+                      <span
+                        className={cn(
+                          "text-sm leading-snug",
+                          isFeatured ? "text-[#FBF6EE]/90" : "text-[#3B4758]"
+                        )}
+                      >
                         {line}
                       </span>
                     </li>
@@ -125,69 +255,140 @@ export default function Pricing() {
 
                 <a
                   href={`?service=${SERVICE_SLUGS[item.name] ?? ""}#contact`}
-                  className={`mt-auto block w-full text-center rounded-full py-3 text-sm font-semibold transition-all ${
-                    isPopular
-                      ? "bg-[#F97316] hover:bg-[#EA580C] text-white shadow-md"
-                      : "border border-[#F97316]/30 text-[#F97316] hover:bg-[#F97316]/10"
-                  }`}
                   onClick={(e) => {
                     e.preventDefault();
-                    const slug = SERVICE_SLUGS[item.name] ?? "";
-                    window.history.pushState(null, "", `?service=${slug}#contact`);
-                    document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
+                    handleBook(item.name);
                   }}
+                  className={cn(
+                    "mt-auto inline-flex items-center justify-center gap-2 w-full rounded-full py-3.5 text-sm font-semibold transition-colors",
+                    isFeatured
+                      ? "bg-[#D95B16] hover:bg-[#BA4A0E] text-white"
+                      : "bg-[#F3E9DB] hover:bg-[#111C2D] text-[#111C2D] hover:text-[#FBF6EE]"
+                  )}
                 >
-                  Book Now
+                  <span>Book {item.name}</span>
+                  <ArrowRight className="size-4" aria-hidden="true" />
                 </a>
               </motion.div>
             );
           })}
         </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5, delay: 0.3 }}
-        >
-          <p className="text-sm font-semibold text-[#0F172A]/60 uppercase tracking-wider mb-4 text-center font-[var(--font-accent)]">
-            Add-ons
-          </p>
-          <div className="flex flex-wrap justify-center gap-4">
-            {addOns.map((item) => {
-              const AddonIcon = ADDON_ICONS[item.name];
+        {/* Interactive Add-on Bar */}
+        <div className="rounded-2xl bg-[#FFFDF9] border border-[#111C2D]/12 p-5 sm:p-6 mb-10">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#D95B16]">
+                Optional Add-Ons
+              </p>
+              <p className="text-sm text-[#526072] mt-0.5">
+                Tap to include an add-on in your estimate and booking request.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              {addOns.map((item) => {
+                const AddonIcon = ADDON_ICONS[item.name];
+                const isActive = selectedAddOns.includes(item.name);
+                return (
+                  <button
+                    key={item.name}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => toggleAddOn(item.name)}
+                    className={cn(
+                      "flex items-center gap-3 rounded-xl px-4 py-3 border text-left transition-all cursor-pointer",
+                      isActive
+                        ? "bg-[#111C2D] border-[#111C2D] text-[#FBF6EE]"
+                        : "bg-[#FBF6EE] border-[#111C2D]/12 text-[#111C2D] hover:border-[#D95B16]/50"
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "size-8 rounded-lg flex items-center justify-center shrink-0",
+                        isActive
+                          ? "bg-[#D95B16] text-white"
+                          : "bg-[#FFFDF9] text-[#D95B16]"
+                      )}
+                    >
+                      {AddonIcon ? (
+                        <AddonIcon className="size-4" aria-hidden="true" />
+                      ) : (
+                        <Check className="size-4" aria-hidden="true" />
+                      )}
+                    </span>
+                    <div>
+                      <p className="text-sm font-semibold leading-tight">
+                        {item.name}
+                      </p>
+                      <p
+                        className={cn(
+                          "text-xs mt-0.5",
+                          isActive ? "text-[#FBF6EE]/75" : "text-[#526072]"
+                        )}
+                      >
+                        +${item.price} &middot; {item.duration}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Helpful first-timer FAQ accordion */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start pt-4">
+          <div className="lg:col-span-4">
+            <h3 className="font-[var(--font-display)] text-2xl font-medium text-[#111C2D] mb-2">
+              Good to know before we pull up
+            </h3>
+            <p className="text-sm text-[#526072] leading-relaxed">
+              First time trying mobile grooming? Here are the three questions
+              South Austin dog parents ask most.
+            </p>
+          </div>
+          <div className="lg:col-span-8 divide-y divide-[#111C2D]/12 border-t border-b border-[#111C2D]/12">
+            {FAQ_ITEMS.map((faq, idx) => {
+              const isOpen = openFaq === idx;
               return (
-              <div
-                key={item.name}
-                className="flex items-center gap-3 md:gap-4 bg-[#FFF8F0] rounded-2xl px-4 md:px-6 py-3 md:py-4 border border-[#F97316]/15 shadow-md hover:shadow-lg transition-shadow"
-              >
-                <span className="size-8 rounded-full bg-[#FFF8F0] flex items-center justify-center shrink-0 border border-[#F97316]/10">
-                  {AddonIcon ? <AddonIcon className="size-4 text-[#F97316]" /> : <span className="text-sm text-[#F97316] font-medium">&ndash;</span>}
-                </span>
-                <div>
-                  <p className="text-sm font-semibold text-[#0F172A]">
-                    {item.name}
-                  </p>
-                  <p className="text-xs text-slate-600">
-                    +${item.price} · {item.duration}
-                  </p>
+                <div key={faq.q}>
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaq(isOpen ? null : idx)}
+                    aria-expanded={isOpen}
+                    className="w-full flex items-center justify-between gap-4 py-4 text-left cursor-pointer"
+                  >
+                    <span className="text-base font-semibold text-[#111C2D]">
+                      {faq.q}
+                    </span>
+                    <ChevronDown
+                      className={cn(
+                        "size-4.5 shrink-0 text-[#D95B16] transition-transform duration-200",
+                        isOpen && "rotate-180"
+                      )}
+                      aria-hidden="true"
+                    />
+                  </button>
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: "auto" }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.22 }}
+                        className="overflow-hidden"
+                      >
+                        <p className="pb-4 text-sm text-[#3B4758] leading-relaxed pr-8">
+                          {faq.a}
+                        </p>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
-              </div>
-            );
+              );
             })}
           </div>
-        </motion.div>
-
-        <motion.p
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5, delay: 0.4 }}
-          className="text-center text-sm text-slate-500 mt-10 max-w-lg mx-auto"
-        >
-          All prices are starting rates. Final pricing depends on breed, size,
-          and coat condition.
-        </motion.p>
+        </div>
       </div>
     </section>
   );

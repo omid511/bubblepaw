@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, Suspense } from "react";
+import { Suspense } from "react";
+import { MotionConfig } from "framer-motion";
 import Navbar from "@/components/Navbar";
 import Hero from "@/components/Hero";
 import TrustBar from "@/components/TrustBar";
@@ -11,17 +12,14 @@ import { Testimonials } from "@/components/Testimonials";
 import Gallery from "@/components/Gallery";
 import Contact from "@/components/Contact";
 import Footer from "@/components/Footer";
-import { PageReveal } from "@/components/PageReveal";
 import { StickyCTA } from "@/components/StickyCTA";
 
 export default function Home() {
-  const [revealDone, setRevealDone] = useState(false);
-
   return (
-    <PageReveal onComplete={() => setRevealDone(true)}>
+    <MotionConfig reducedMotion="user">
       <Navbar />
       <main id="main-content" className="scroll-mt-20">
-        <Hero isReady={revealDone} />
+        <Hero />
         <TrustBar />
         <About />
         <Services />
@@ -34,6 +32,6 @@ export default function Home() {
       </main>
       <Footer />
       <StickyCTA />
-    </PageReveal>
+    </MotionConfig>
   );
 }

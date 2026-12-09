@@ -2,146 +2,156 @@
 
 import Image from "next/image";
 import { motion } from "framer-motion";
-import { Phone, PawPrint } from "lucide-react";
+import { ArrowRight, MapPin, Phone, Star, ShieldCheck } from "lucide-react";
 import { contact } from "@/config/contact";
-import { useMagneticCursor } from "@/hooks/useMagneticCursor";
+import { content } from "@/config/content";
 
-export default function Hero({ isReady = false }: { isReady?: boolean }) {
-  const magnetic = useMagneticCursor();
+export default function Hero() {
+  const phoneHref = `tel:${contact.phone.replace(/[^0-9+]/g, "")}`;
+
   return (
     <section
       id="home"
-      className="scroll-mt-20 relative min-h-screen flex items-center bg-[#FFF8F0] overflow-x-hidden"
+      className="scroll-mt-20 relative bg-[#FBF6EE] editorial-grain pt-26 pb-16 md:pt-32 md:pb-24 overflow-x-clip border-b border-[#111C2D]/10"
     >
-      {/* Floating bubbles */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden="true">
-        <div className="bubble size-[60px] top-[15%] left-[10%]" style={{ animationDelay: "0s" }} />
-        <div className="bubble size-[35px] top-[25%] right-[15%]" style={{ animationDelay: "1.5s" }} />
-        <div className="bubble size-[80px] top-[60%] left-[20%]" style={{ animationDelay: "3s" }} />
-        <div className="bubble size-[25px] top-[40%] left-[50%]" style={{ animationDelay: "4.5s" }} />
-        <div className="bubble size-[45px] top-[70%] right-[25%]" style={{ animationDelay: "2s" }} />
-        <div className="bubble size-[30px] top-[85%] left-[40%]" style={{ animationDelay: "5s" }} />
-      </div>
-
-      {/* Organic gradient blobs — hidden on mobile to prevent overflow */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden hidden md:block" aria-hidden="true">
-        <div className="organic-blob w-[300px] md:w-[500px] h-[300px] md:h-[500px] -top-20 -left-20 bg-[#F97316]" />
-        <div className="organic-blob w-[350px] md:w-[600px] h-[350px] md:h-[600px] top-1/4 -right-20 md:-right-40 bg-[#0F172A]" />
-        <div className="organic-blob w-[250px] md:w-[400px] h-[250px] md:h-[400px] -bottom-20 left-1/3 bg-[#F97316]" />
-      </div>
-
-      {/* Wave transition into white (about) */}
-      <div className="absolute bottom-0 left-0 right-0 pointer-events-none z-10" aria-hidden="true">
-        <svg viewBox="0 0 1440 80" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-auto block" preserveAspectRatio="none">
-          <path d="M0,40 C360,80 720,0 1080,40 C1260,60 1380,50 1440,40 L1440,80 L0,80 Z" fill="#FFFFFF" />
-        </svg>
-      </div>
-
-      <div className="relative mx-auto max-w-7xl px-6 md:px-12 py-24 md:py-32 w-full">
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-8 lg:gap-16 items-center">
-          {/* Left: Text */}
-          <div className="flex flex-col gap-6 max-w-xl">
-            <motion.h1
-              className="font-[var(--font-display)] text-3xl sm:text-4xl md:text-6xl lg:text-8xl font-normal leading-[1.15] tracking-tight text-[#0F172A]"
+      <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          {/* Editorial copy column */}
+          <div className="lg:col-span-6 flex flex-col items-start">
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4 }}
+              className="inline-flex items-center gap-2 rounded-full border border-[#D95B16]/25 bg-[#FFFDF9] px-3.5 py-1.5 text-xs font-semibold tracking-wide text-[#BA4A0E] shadow-xs mb-6"
             >
-              {["Grooming without", "the car ride."].map((word, i) => (
-                <motion.span
-                  key={word}
-                  initial={{ opacity: 0, y: 40, filter: "blur(20px)", scale: 1.1 }}
-                  animate={isReady ? { opacity: 1, y: 0, filter: "blur(0px)", scale: 1 } : {}}
-                  transition={{ duration: 0.7, delay: i * 0.15, ease: [0.22, 1, 0.36, 1] }}
-                  className="block"
-                >
-                  {word}
-                </motion.span>
-              ))}
+              <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
+              <span>South Austin &middot; Driveway Mobile Grooming</span>
+            </motion.div>
+
+            <motion.h1
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
+              className="font-[var(--font-display)] text-[2.65rem] sm:text-6xl lg:text-[4.25rem] xl:text-[4.75rem] font-medium leading-[1.04] tracking-[-0.028em] text-[#111C2D] mb-5"
+            >
+              <span className="block">Grooming without</span>
+              <span className="block text-[#D95B16] italic font-normal">
+                the car ride.
+              </span>
             </motion.h1>
 
             <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              animate={isReady ? { opacity: 1, y: 0 } : {}}
-              transition={{ duration: 0.5 }}
-              className="text-lg text-[#475569] max-w-md leading-relaxed"
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.14 }}
+              className="text-base sm:text-lg text-[#3B4758] max-w-lg leading-relaxed mb-8"
             >
-              Professional dog grooming at your doorstep. Stress-free for dogs,
-              convenient for owners.
+              {content.hero.description}
             </motion.p>
 
+            {/* Primary CTA row */}
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={isReady ? { opacity: 1, y: 0 } : {}}
-              transition={{ duration: 0.5 }}
-              className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto"
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.2 }}
+              className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto mb-9"
             >
-              <div
-                ref={magnetic.ref as React.RefObject<HTMLDivElement>}
-                onMouseMove={magnetic.handleMouseMove}
-                onMouseLeave={magnetic.handleMouseLeave}
-              >
-                <a href="#contact" className="block">
-                  <motion.button
-                    whileHover={{ scale: 1.04, boxShadow: "0 8px 30px rgba(249,115,22,0.45)" }}
-                    whileTap={{ scale: 0.97 }}
-                    transition={{ type: "spring", stiffness: 400, damping: 25 }}
-                    className="w-full sm:w-auto bg-[#F97316] hover:bg-[#EA580C] text-white text-base px-8 py-4 rounded-full font-semibold shadow-md transition-colors"
-                  >
-                    Book Now
-                  </motion.button>
-                </a>
-              </div>
               <a
-                href={`tel:+15125550123`}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 text-sm font-medium text-[#0F172A]/70 hover:text-[#F97316] border border-[#0F172A]/15 hover:border-[#F97316]/30 rounded-lg px-4 py-3 transition-colors"
+                href="#contact"
+                className="group inline-flex items-center justify-center gap-2 rounded-full bg-[#D95B16] hover:bg-[#BA4A0E] text-white px-7 py-4 text-base font-semibold shadow-[0_10px_28px_rgba(217,91,22,0.28)] hover:shadow-[0_14px_32px_rgba(186,74,14,0.34)] transition-all duration-200"
               >
-                <Phone className="size-4" />
-                {contact.phone}
+                <span>Book an Appointment</span>
+                <ArrowRight
+                  className="size-4 transition-transform duration-200 group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                />
               </a>
+              <a
+                href={phoneHref}
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-[#111C2D]/18 bg-[#FFFDF9] hover:border-[#D95B16]/50 hover:text-[#BA4A0E] text-[#111C2D] px-6 py-4 text-sm font-semibold transition-colors"
+              >
+                <Phone className="size-4 text-[#D95B16]" aria-hidden="true" />
+                <span>{contact.phone}</span>
+              </a>
+            </motion.div>
+
+            {/* Immediate above-the-fold trust strip */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.5, delay: 0.28 }}
+              className="w-full max-w-lg border-t border-[#111C2D]/12 pt-5 grid grid-cols-2 sm:grid-cols-3 gap-4"
+            >
+              <div>
+                <div className="flex items-center gap-1 text-[#D95B16] mb-0.5">
+                  <Star className="size-4 fill-[#D95B16]" aria-hidden="true" />
+                  <span className="text-sm font-bold text-[#111C2D]">5.0 Rated</span>
+                </div>
+                <p className="text-xs text-[#526072]">South Austin neighbors</p>
+              </div>
+              <div>
+                <div className="flex items-center gap-1 text-[#2D6351] mb-0.5">
+                  <ShieldCheck className="size-4" aria-hidden="true" />
+                  <span className="text-sm font-bold text-[#111C2D]">1-on-1 Only</span>
+                </div>
+                <p className="text-xs text-[#526072]">Zero cages or waiting</p>
+              </div>
+              <div className="col-span-2 sm:col-span-1">
+                <p className="text-sm font-bold text-[#111C2D] mb-0.5">Starting at $55</p>
+                <p className="text-xs text-[#526072]">Same-week openings</p>
+              </div>
             </motion.div>
           </div>
 
-          {/* Right: Visual element */}
+          {/* Editorial photo composition (visible on mobile + desktop) */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={isReady ? { opacity: 1, scale: 1 } : {}}
-            transition={{ duration: 0.7 }}
-            className="relative hidden lg:flex items-center justify-center"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.65, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+            className="lg:col-span-6 relative"
           >
-            <div className="relative w-[420px] h-[420px]">
-              {/* Rotated decorative element behind image */}
-              <div className="absolute -inset-4 rounded-[2.5rem] bg-[#F97316]/8 rotate-3" />
-              {/* Background decorative circles */}
-              <div className="absolute inset-0 rounded-[2rem] bg-gradient-to-br from-[#FFF8F0] via-[#FEF3E2] to-[#F1F5F9] shadow-xl" />
-              <div className="absolute -top-8 -right-8 w-32 h-32 rounded-full bg-[#F97316]/15" />
-              <div className="absolute -bottom-10 -left-10 w-40 h-40 rounded-full bg-[#0F172A]/8" />
+            <div className="relative mx-auto max-w-xl lg:max-w-none">
+              {/* Warm architectural backdrop mat */}
+              <div
+                aria-hidden="true"
+                className="hidden sm:block absolute -top-4 -right-4 bottom-8 left-8 rounded-[2rem] bg-[#F3E9DB] border border-[#111C2D]/8"
+              />
 
-              {/* Main card */}
-              <div className="relative m-8 rounded-2xl overflow-hidden h-[calc(100%-4rem)] shadow-[0_12px_60px_rgba(0,0,0,0.15)]">
+              {/* Primary photo frame */}
+              <div className="relative rounded-[1.75rem] overflow-hidden aspect-[4/3] sm:aspect-[5/4] bg-[#F3E9DB] border border-[#111C2D]/12 shadow-[0_24px_60px_rgba(17,28,45,0.14)]">
                 <Image
                   src="/images/dog in van.png"
-                  alt="Happy dog in mobile grooming van"
+                  alt="Calm, freshly groomed dog inside the Bubble Paws mobile grooming studio"
                   fill
+                  priority
                   className="object-cover"
                 />
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#111C2D]/70 via-[#111C2D]/15 to-transparent p-5 sm:p-6">
+                  <p className="font-[var(--font-accent)] text-xl sm:text-2xl text-[#FFFDF9] leading-tight">
+                    Calm, quiet &amp; parked right outside your front door
+                  </p>
+                </div>
               </div>
 
-              {/* Floating accent */}
-              <motion.div
-                animate={{ y: [0, -6, 0] }}
-                transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-                className="absolute -bottom-4 -left-4 bg-white rounded-2xl shadow-xl p-4 flex items-center gap-3"
-              >
-                <div className="size-10 rounded-full bg-[#F97316]/10 flex items-center justify-center">
-                  <PawPrint className="size-5 text-[#F97316]" />
+              {/* Secondary inset studio peek card on sm+ */}
+              <div className="mt-4 sm:mt-0 sm:absolute sm:-bottom-7 sm:-left-6 bg-[#FFFDF9] rounded-2xl border border-[#111C2D]/12 p-3 shadow-[0_14px_36px_rgba(17,28,45,0.12)] flex items-center gap-3.5 max-w-xs">
+                <div className="relative size-14 shrink-0 rounded-xl overflow-hidden bg-[#F3E9DB]">
+                  <Image
+                    src="/images/van.png"
+                    alt="Bubble Paws self-contained mobile grooming van"
+                    fill
+                    className="object-cover"
+                  />
                 </div>
                 <div>
-                  <p className="text-xs font-semibold text-[#0F172A]">
-                    Stress-free
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#2D6351]">
+                    Self-Contained Studio
                   </p>
-                  <p className="text-xs text-[#475569]">
-                    One-on-one grooming
+                  <p className="text-xs text-[#3B4758] leading-snug mt-0.5">
+                    Warm water, quiet dryers &amp; A/C onboard — no hookups needed.
                   </p>
                 </div>
-              </motion.div>
+              </div>
             </div>
           </motion.div>
         </div>

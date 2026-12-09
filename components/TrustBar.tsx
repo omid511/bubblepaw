@@ -1,80 +1,81 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { ShieldCheck, UserCheck, Heart, Star, Calendar } from "lucide-react";
+import { CalendarCheck2, Home, Sparkles } from "lucide-react";
 
-const items = [
-  { icon: ShieldCheck, text: "No cages. Ever.", bg: "bg-[#FEF3E2]/80" },
-  { icon: UserCheck, text: "Same groomer every visit.", bg: "bg-[#E0F2FE]/80" },
-  { icon: Heart, text: "500+ happy pups groomed", bg: "bg-[#F3E8FF]/80" },
-  { icon: Star, text: "5-star rated on Google", bg: "bg-[#ECFDF5]/80" },
-  { icon: Calendar, text: "Same-week availability", bg: "bg-[#FEF3E2]/80" },
+const steps = [
+  {
+    number: "01",
+    icon: CalendarCheck2,
+    title: "Pick a window that fits",
+    detail: "Tell us your pup's breed, size, and vibe. We'll reply within 24 hours with same-week openings.",
+  },
+  {
+    number: "02",
+    icon: Home,
+    title: "We pull into your driveway",
+    detail: "Our climate-controlled studio brings warm water, gentle shampoo, and quiet dryers — zero hookups required.",
+  },
+  {
+    number: "03",
+    icon: Sparkles,
+    title: "One-on-one spa, then home",
+    detail: "No cages, no barking lobby, no car stress. Your dog steps right back into their own living room fresh and happy.",
+  },
 ];
 
 export default function TrustBar() {
   return (
-    <section className="relative bg-white py-12 md:py-16 overflow-hidden">
-      {/* Top wave from cream (hero) to white (this section) */}
-      <div className="absolute top-0 left-0 right-0 pointer-events-none" aria-hidden="true">
-        <svg viewBox="0 0 1440 60" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-12 md:h-16 block" preserveAspectRatio="none">
-          <path d="M0,0 L1440,0 L1440,30 C1380,25 1260,40 1080,20 C720,0 360,50 0,20 Z" fill="#FFF8F0" />
-        </svg>
-      </div>
-      {/* Subtle paw print background pattern */}
-      <div className="absolute inset-0 pointer-events-none" aria-hidden="true" style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cpath d='M30 38c-1.5 0-3-0.8-3-2.5s1.5-2.5 3-2.5 3 0.8 3 2.5-1.5 2.5-3 2.5zm-8-10c-1.5 0-2.5-1-2.5-2.5s1-2.5 2.5-2.5 2.5 1 2.5 2.5-1 2.5-2.5 2.5zm16 0c-1.5 0-2.5-1-2.5-2.5s1-2.5 2.5-2.5 2.5 1 2.5 2.5-1 2.5-2.5 2.5zm-12-6c-1.5 0-2.5-1-2.5-2.5s1-2.5 2.5-2.5 2.5 1 2.5 2.5-1 2.5-2.5 2.5zm8 0c-1.5 0-2.5-1-2.5-2.5s1-2.5 2.5-2.5 2.5 1 2.5 2.5-1 2.5-2.5 2.5z' fill='%23F97316' opacity='0.035'/%3E%3C/svg%3E\")", backgroundSize: "60px 60px" }} />
-      {/* Decorative dots */}
-      <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
-        <div className="absolute top-4 left-[12%] size-2 rounded-full bg-[#F97316]/[0.08]" />
-        <div className="absolute top-8 right-[18%] size-1.5 rounded-full bg-[#0EA5E9]/[0.1]" />
-        <div className="absolute bottom-6 left-[35%] size-1 rounded-full bg-[#F97316]/[0.06]" />
-        <div className="absolute bottom-4 right-[40%] size-2.5 rounded-full bg-[#E0F2FE]/60" />
-        <div className="absolute top-1/2 left-[5%] size-1.5 rounded-full bg-[#F3E8FF]/60" />
-        <div className="absolute top-1/3 right-[8%] size-1 rounded-full bg-[#ECFDF5]/80" />
-      </div>
+    <section
+      aria-label="How mobile grooming works"
+      className="bg-[#FFFDF9] py-14 md:py-20 border-b border-[#111C2D]/10"
+    >
+      <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#D95B16] mb-2">
+              How It Works
+            </p>
+            <h2 className="font-[var(--font-display)] text-2xl sm:text-3xl font-medium tracking-tight text-[#111C2D]">
+              Three steps to a calmer groom day.
+            </h2>
+          </div>
+          <p className="text-sm text-[#526072] max-w-md">
+            Designed around anxious rescues, senior dogs, and busy South Austin schedules.
+          </p>
+        </div>
 
-      {/* Horizontal gradient bar */}
-      <div
-        className="absolute inset-x-0 top-0 bottom-0 bg-gradient-to-r from-transparent via-[#F97316]/[0.06] to-transparent pointer-events-none"
-        aria-hidden="true"
-      />
-      <div className="mx-auto max-w-7xl px-6 md:px-12 relative">
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 md:gap-6">
-          {items.map((item, i) => {
-            const Icon = item.icon;
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
+          {steps.map((step, index) => {
+            const Icon = step.icon;
             return (
               <motion.div
-                key={item.text}
-                initial={{ opacity: 0, y: 20, scale: 0.9 }}
-                whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                viewport={{ once: true, margin: "-50px" }}
-                transition={{
-                  duration: 0.5,
-                  delay: i * 0.08,
-                  type: "spring",
-                  stiffness: 400,
-                  damping: 25,
-                }}
-                className="flex flex-col items-center gap-2.5 text-center rounded-2xl bg-white/50 backdrop-blur-sm border border-white/60 shadow-md hover:shadow-lg transition-shadow px-4 py-5"
+                key={step.number}
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-40px" }}
+                transition={{ duration: 0.45, delay: index * 0.08 }}
+                className="relative rounded-2xl bg-[#FBF6EE] border border-[#111C2D]/10 p-6 transition-colors hover:border-[#D95B16]/35"
               >
-                <motion.div
-                  initial={{ scale: 0 }}
-                  whileInView={{ scale: 1 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: 0.2 + i * 0.08, type: "spring", stiffness: 500, damping: 20 }}
-                >
-                  <div className={`size-10 rounded-xl ${item.bg} flex items-center justify-center`}>
-                    <Icon className="size-5 text-[#F97316]" />
+                <div className="flex items-center justify-between mb-5">
+                  <span className="font-[var(--font-display)] text-2xl font-medium text-[#D95B16]">
+                    {step.number}
+                  </span>
+                  <div className="flex size-10 items-center justify-center rounded-xl bg-[#FFFDF9] border border-[#111C2D]/10 text-[#111C2D]">
+                    <Icon className="size-4.5" aria-hidden="true" />
                   </div>
-                </motion.div>
-                <span className="text-sm font-semibold text-[#0F172A]">
-                  {item.text}
-                </span>
+                </div>
+                <h3 className="text-lg font-semibold text-[#111C2D] mb-2">
+                  {step.title}
+                </h3>
+                <p className="text-sm text-[#526072] leading-relaxed">
+                  {step.detail}
+                </p>
               </motion.div>
             );
           })}
         </div>
       </div>
-
     </section>
   );
 }

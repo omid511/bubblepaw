@@ -1,10 +1,12 @@
 "use client";
 
 import { useRef, useState, useEffect, useCallback } from "react";
+import Image from "next/image";
 import { motion } from "framer-motion";
-import { GalleryLightbox } from "./GalleryLightbox";
+import { Pause, Play, ChevronLeft, ChevronRight, Expand } from "lucide-react";
+import { GalleryLightbox, type GalleryImageItem } from "./GalleryLightbox";
 
-const images = [
+const images: GalleryImageItem[] = [
   { src: "/images/1.png", name: "Max", breed: "Goldendoodle" },
   { src: "/images/2.png", name: "Bella", breed: "Yorkshire Terrier" },
   { src: "/images/3.png", name: "Charlie", breed: "Labrador Retriever" },
@@ -16,7 +18,10 @@ const images = [
 const allImages = [...images, ...images];
 
 export default function Gallery() {
-  const [selectedImage, setSelectedImage] = useState<{ src: string; name: string; breed: string } | null>(null);
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [isPaused, setIsPaused] = useState(false);
+  const isHovered = useRef(false);
+  const prefersReduced = useRef(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const isDragging = useRef(false);
@@ -26,26 +31,44 @@ export default function Gallery() {
   const dragOffset = useRef(0);
   const animOffset = useRef(0);
   const animFrame = useRef<number>(0);
-  const speed = useRef(0.5);
 
   const updatePosition = useCallback(() => {
     if (!trackRef.current) return;
+    const trackWidth = trackRef.current.scrollWidth / 2;
+    if (trackWidth > 0) {
+      let combined = animOffset.current + dragOffset.current;
+      while (combined <= -trackWidth) combined += trackWidth;
+      while (combined > 0) combined -= trackWidth;
+      animOffset.current = combined - dragOffset.current;
+    }
     trackRef.current.style.transform = `translateX(${animOffset.current + dragOffset.current}px)`;
+  }, []);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    prefersReduced.current = mq.matches;
+    const onChange = (e: MediaQueryListEvent) => {
+      prefersReduced.current = e.matches;
+    };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
   }, []);
 
   useEffect(() => {
     let lastTime = performance.now();
 
     function tick(now: number) {
-      const dt = (now - lastTime) / 1000;
+      const dt = Math.min((now - lastTime) / 1000, 0.1);
       lastTime = now;
 
-      if (!isDragging.current && trackRef.current) {
-        const trackWidth = trackRef.current.scrollWidth / 2;
-        animOffset.current -= speed.current * dt * 100;
-        if (animOffset.current <= -trackWidth) {
-          animOffset.current += trackWidth;
-        }
+      if (
+        !isDragging.current &&
+        !isHovered.current &&
+        !isPaused &&
+        !prefersReduced.current &&
+        trackRef.current
+      ) {
+        animOffset.current -= 34 * dt;
         updatePosition();
       }
       animFrame.current = requestAnimationFrame(tick);
@@ -53,7 +76,12 @@ export default function Gallery() {
 
     animFrame.current = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(animFrame.current);
-  }, [updatePosition]);
+  }, [isPaused, updatePosition]);
+
+  function stepCarousel(direction: -1 | 1) {
+    animOffset.current -= direction * 340;
+    updatePosition();
+  }
 
   function handlePointerDown(e: React.PointerEvent) {
     if (!wrapperRef.current) return;
@@ -77,47 +105,87 @@ export default function Gallery() {
     isDragging.current = false;
     if (totalDrag.current > 5) {
       didDrag.current = true;
-      setTimeout(() => { didDrag.current = false; }, 50);
+      setTimeout(() => {
+        didDrag.current = false;
+      }, 60);
     }
   }
 
-  return (
-    <section id="gallery" className="scroll-mt-20 relative bg-[#FFF8F0] py-12 md:py-32 overflow-hidden">
-      <div className="mx-auto max-w-7xl px-6 md:px-12">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          viewport={{ once: true }}
-          className="text-center mb-8 md:mb-16 relative z-10"
-        >
-          <p className="text-sm font-semibold text-[#F97316] uppercase tracking-wider mb-4 font-[var(--font-accent)]">
-            See the difference
-          </p>
-          <motion.h2
-            initial={{ opacity: 0, clipPath: "inset(0 100% 0 0)" }}
-            whileInView={{ opacity: 1, clipPath: "inset(0 0% 0 0)" }}
-            transition={{ duration: 0.6, ease: "easeOut" }}
-            className="font-[var(--font-display)] text-2xl md:text-4xl lg:text-5xl font-normal leading-[1.1] tracking-tight text-[#0F172A] mb-5"
-          >
-            Before &amp; after
-          </motion.h2>
-          <p className="text-slate-600 text-base md:text-lg max-w-xl mx-auto">
-            Real transformations from real appointments.
-          </p>
-        </motion.div>
-      </div>
+  const selectedImage =
+    selectedIndex !== null ? images[selectedIndex % images.length] : null;
 
-      <div
-        className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(254,243,226,1)_0%,_rgba(255,248,240,1)_100%)] pointer-events-none"
-        aria-hidden="true"
-      />
+  return (
+    <section
+      id="gallery"
+      className="scroll-mt-20 bg-[#FBF6EE] py-18 md:py-28 overflow-hidden border-b border-[#111C2D]/10"
+    >
+      <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 md:mb-12">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#D95B16] mb-3">
+              05 &middot; See the Difference
+            </p>
+            <h2 className="font-[var(--font-display)] text-3xl sm:text-4xl lg:text-5xl font-medium tracking-[-0.02em] text-[#111C2D] mb-3">
+              Before &amp; after
+            </h2>
+            <p className="text-base text-[#526072] max-w-lg">
+              Real transformations from real South Austin driveway appointments.
+              Click any photo to inspect up close.
+            </p>
+          </div>
+
+          {/* Explicit user gallery controls */}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => stepCarousel(-1)}
+              aria-label="Scroll gallery left"
+              className="flex size-10 items-center justify-center rounded-full border border-[#111C2D]/15 bg-[#FFFDF9] text-[#111C2D] hover:border-[#D95B16]/50 hover:text-[#D95B16] transition-colors cursor-pointer"
+            >
+              <ChevronLeft className="size-4.5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsPaused((p) => !p)}
+              aria-label={isPaused ? "Resume gallery scroll" : "Pause gallery scroll"}
+              aria-pressed={isPaused}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#111C2D]/15 bg-[#FFFDF9] px-4 h-10 text-xs font-semibold text-[#111C2D] hover:border-[#D95B16]/50 hover:text-[#D95B16] transition-colors cursor-pointer"
+            >
+              {isPaused ? (
+                <>
+                  <Play className="size-3.5" aria-hidden="true" />
+                  <span>Play</span>
+                </>
+              ) : (
+                <>
+                  <Pause className="size-3.5" aria-hidden="true" />
+                  <span>Pause</span>
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => stepCarousel(1)}
+              aria-label="Scroll gallery right"
+              className="flex size-10 items-center justify-center rounded-full border border-[#111C2D]/15 bg-[#FFFDF9] text-[#111C2D] hover:border-[#D95B16]/50 hover:text-[#D95B16] transition-colors cursor-pointer"
+            >
+              <ChevronRight className="size-4.5" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      </div>
 
       <motion.div
         initial={{ opacity: 0 }}
         whileInView={{ opacity: 1 }}
-        transition={{ duration: 0.6, delay: 0.2 }}
+        transition={{ duration: 0.5 }}
         viewport={{ once: true }}
+        onMouseEnter={() => {
+          isHovered.current = true;
+        }}
+        onMouseLeave={() => {
+          isHovered.current = false;
+        }}
         className="relative overflow-hidden"
       >
         <div
@@ -128,30 +196,52 @@ export default function Gallery() {
           onPointerLeave={handlePointerUp}
           className="cursor-grab active:cursor-grabbing select-none"
         >
-          <div ref={trackRef} className="gallery-track py-4">
+          <div ref={trackRef} className="gallery-track py-3">
             {allImages.map((img, i) => (
               <div
                 key={`${img.name}-${i}`}
-                className="shrink-0 group"
-                onClick={() => { if (!didDrag.current) setSelectedImage(img); }}
+                role="button"
+                tabIndex={i < images.length ? 0 : -1}
+                aria-label={`View ${img.name}, ${img.breed} before and after photo`}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setSelectedIndex(i % images.length);
+                  }
+                }}
+                onClick={() => {
+                  if (!didDrag.current) setSelectedIndex(i % images.length);
+                }}
+                className="shrink-0 group focus-visible:outline-2 focus-visible:outline-[#D95B16] rounded-2xl"
               >
-                <div className="relative overflow-hidden rounded-2xl border border-slate-200/60 shadow-[0_8px_40px_rgba(0,0,0,0.12)] hover:shadow-[0_12px_50px_rgba(0,0,0,0.18)] transition-shadow">
-                  <img
-                    src={img.src}
-                    alt={`${img.name} before and after grooming`}
-                    className="h-[180px] sm:h-[250px] md:h-[350px] w-auto max-w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    loading="lazy"
-                    draggable={false}
-                  />
-                  <span className="absolute top-3 left-3 bg-black/50 backdrop-blur-sm text-white text-xs font-medium px-2.5 py-1 rounded-full">
-                    Before
-                  </span>
-                  <span className="absolute top-3 right-3 bg-black/50 backdrop-blur-sm text-white text-xs font-medium px-2.5 py-1 rounded-full">
-                    After
-                  </span>
-                  <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent p-4 pt-10">
-                    <p className="text-white font-semibold text-lg leading-tight">{img.name}</p>
-                    <p className="text-white/70 text-sm">{img.breed}</p>
+                <div className="relative overflow-hidden rounded-2xl bg-[#FFFDF9] border border-[#111C2D]/12 shadow-[0_10px_30px_rgba(17,28,45,0.08)] group-hover:shadow-[0_16px_42px_rgba(17,28,45,0.14)] transition-shadow">
+                  <div className="relative overflow-hidden">
+                    <Image
+                      src={img.src}
+                      alt={`${img.name} before and after grooming`}
+                      width={560}
+                      height={320}
+                      className="h-[200px] sm:h-[260px] md:h-[320px] w-auto max-w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                      draggable={false}
+                    />
+                    <span className="absolute top-3 left-3 bg-[#111C2D]/78 backdrop-blur-xs text-[#FBF6EE] text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full">
+                      Before
+                    </span>
+                    <span className="absolute top-3 right-3 bg-[#D95B16]/90 backdrop-blur-xs text-white text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full">
+                      After
+                    </span>
+                  </div>
+
+                  <div className="px-4 py-3.5 flex items-center justify-between gap-4 bg-[#FFFDF9]">
+                    <div>
+                      <p className="font-semibold text-[#111C2D] text-base leading-tight">
+                        {img.name}
+                      </p>
+                      <p className="text-xs text-[#526072] mt-0.5">{img.breed}</p>
+                    </div>
+                    <span className="flex size-8 items-center justify-center rounded-full bg-[#FBF6EE] text-[#526072] group-hover:bg-[#FDECE1] group-hover:text-[#D95B16] transition-colors">
+                      <Expand className="size-3.5" aria-hidden="true" />
+                    </span>
                   </div>
                 </div>
               </div>
@@ -159,16 +249,30 @@ export default function Gallery() {
           </div>
         </div>
 
-        <div className="pointer-events-none absolute inset-y-0 left-0 w-12 md:w-24 bg-gradient-to-r from-[#FFF8F0] to-transparent z-10" />
-        <div className="pointer-events-none absolute inset-y-0 right-0 w-12 md:w-24 bg-gradient-to-l from-[#FFF8F0] to-transparent z-10" />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-0 w-10 md:w-20 bg-gradient-to-r from-[#FBF6EE] to-transparent z-10"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-10 md:w-20 bg-gradient-to-l from-[#FBF6EE] to-transparent z-10"
+        />
       </motion.div>
-
-      <div className="h-16 md:h-20 bg-gradient-to-b from-[#FFF8F0] to-white" aria-hidden="true" />
 
       <GalleryLightbox
         isOpen={selectedImage !== null}
-        onClose={() => setSelectedImage(null)}
+        onClose={() => setSelectedIndex(null)}
         image={selectedImage}
+        onPrev={() =>
+          setSelectedIndex((prev) =>
+            prev === null ? 0 : (prev - 1 + images.length) % images.length
+          )
+        }
+        onNext={() =>
+          setSelectedIndex((prev) =>
+            prev === null ? 0 : (prev + 1) % images.length
+          )
+        }
       />
     </section>
   );

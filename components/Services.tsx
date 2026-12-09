@@ -1,72 +1,154 @@
 "use client";
 
+import Image from "next/image";
 import { motion } from "framer-motion";
-import { Scissors, Droplets, Sparkles, Wind, Heart } from "lucide-react";
+import { Scissors, Droplets, Heart, Sparkles, Wind, ArrowUpRight } from "lucide-react";
 import { services } from "@/config/services";
+import { pricing } from "@/config/pricing";
 
 const icons = [Scissors, Droplets, Heart, Sparkles, Wind];
 
+const SERVICE_META: Record<string, { slug: string; price?: number; duration?: string }> = {
+  "Full Groom": {
+    slug: "full-groom",
+    price: pricing.find((p) => p.name === "Full Groom")?.price,
+    duration: pricing.find((p) => p.name === "Full Groom")?.duration,
+  },
+  "Bath & Brush": {
+    slug: "bath-brush",
+    price: pricing.find((p) => p.name === "Bath & Brush")?.price,
+    duration: pricing.find((p) => p.name === "Bath & Brush")?.duration,
+  },
+  "Nail Trim": {
+    slug: "nail-trim",
+    price: pricing.find((p) => p.name === "Nail Trim Only")?.price,
+    duration: pricing.find((p) => p.name === "Nail Trim Only")?.duration,
+  },
+  "Teeth Brushing": {
+    slug: "teeth-brushing",
+    price: pricing.find((p) => p.name === "Teeth Brushing")?.price,
+    duration: pricing.find((p) => p.name === "Teeth Brushing")?.duration,
+  },
+  "De-shed Treatment": {
+    slug: "de-shed",
+    price: pricing.find((p) => p.name === "De-shed Treatment")?.price,
+    duration: pricing.find((p) => p.name === "De-shed Treatment")?.duration,
+  },
+};
+
+function selectServiceAndScroll(slug: string) {
+  window.history.replaceState(null, "", `?service=${slug}#contact`);
+  window.dispatchEvent(
+    new CustomEvent("bubblepaws:prefill", { detail: { serviceSlug: slug } })
+  );
+  document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
+}
+
 export default function Services() {
   return (
-    <section id="services" className="scroll-mt-20 relative bg-[#F8FAFC] py-12 md:py-32 px-6 md:px-12 overflow-hidden">
-      <div className="absolute -right-32 top-1/4 w-[500px] h-[500px] rounded-full bg-[#F97316]/[0.08] pointer-events-none hidden md:block" aria-hidden="true" />
-      <div className="absolute -left-40 bottom-1/4 w-[450px] h-[450px] rounded-full bg-[#0F172A]/[0.06] pointer-events-none hidden md:block" aria-hidden="true" />
-      <div className="absolute top-16 right-[20%] w-[140px] h-[140px] rounded-full bg-[#ECFDF5]/80 pointer-events-none" aria-hidden="true" />
-      <div className="absolute bottom-24 left-[15%] w-[100px] h-[100px] rounded-full bg-[#FEF3E2]/70 pointer-events-none" aria-hidden="true" />
-      <div className="absolute top-[50%] right-[8%] w-[80px] h-[80px] rounded-full bg-[#F3E8FF]/60 pointer-events-none" aria-hidden="true" />
-      <div className="absolute bottom-[15%] right-[30%] w-[70px] h-[70px] rounded-full bg-[#E0F2FE]/50 pointer-events-none" aria-hidden="true" />
-      <div className="absolute inset-0 pointer-events-none opacity-[0.06]" aria-hidden="true" style={{ backgroundImage: "radial-gradient(circle, #F97316 1px, transparent 1px)", backgroundSize: "24px 24px" }} />
-      <div className="absolute inset-0 pointer-events-none opacity-[0.035]" aria-hidden="true" style={{ backgroundImage: "repeating-linear-gradient(45deg, transparent, transparent 20px, #0F172A 20px, #0F172A 20.5px)", backgroundSize: "28px 28px" }} />
-
-      <div className="mx-auto max-w-7xl relative">
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.2fr] gap-8 lg:gap-20 items-start">
+    <section
+      id="services"
+      className="scroll-mt-20 bg-[#FFFDF9] py-18 md:py-28 border-b border-[#111C2D]/10"
+    >
+      <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+          {/* Left sticky editorial intro + studio photo */}
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 18 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
+            viewport={{ once: true, margin: "-60px" }}
             transition={{ duration: 0.5 }}
-            className="lg:sticky lg:top-24 lg:pl-8"
+            className="lg:col-span-5 lg:sticky lg:top-26 flex flex-col gap-6"
           >
-            <p className="text-sm font-semibold text-[#F97316] uppercase tracking-wider mb-4 font-[var(--font-accent)]">
-              What We Do
-            </p>
-            <motion.h2
-              initial={{ opacity: 0, clipPath: "inset(0 100% 0 0)" }}
-              whileInView={{ opacity: 1, clipPath: "inset(0 0% 0 0)" }}
-              transition={{ duration: 0.6, ease: "easeOut" }}
-              className="font-[var(--font-display)] text-3xl md:text-5xl font-normal leading-[1.1] tracking-tight text-[#0F172A] mb-6"
-            >
-              Our Services
-            </motion.h2>
-            <p className="text-slate-600 text-base md:text-lg leading-relaxed max-w-md">
-              Every service is one-on-one in our fully equipped mobile van. We
-              bring everything — you just open the door.
-            </p>
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#D95B16] mb-3">
+                02 &middot; What We Do
+              </p>
+              <h2 className="font-[var(--font-display)] text-3xl sm:text-4xl lg:text-5xl font-medium tracking-[-0.02em] text-[#111C2D] mb-4">
+                Our Services
+              </h2>
+              <p className="text-base md:text-lg text-[#526072] leading-relaxed max-w-md">
+                Every service happens one-on-one inside our quiet, fully equipped
+                mobile studio. We bring warm water, gentle products, and patience
+                — you just open the front door.
+              </p>
+            </div>
+
+            <div className="rounded-2xl overflow-hidden border border-[#111C2D]/12 bg-[#FBF6EE]">
+              <div className="relative aspect-[16/10] w-full">
+                <Image
+                  src="/images/van.png"
+                  alt="Bubble Paws mobile grooming van parked in South Austin"
+                  fill
+                  className="object-cover"
+                />
+              </div>
+              <div className="px-5 py-4 flex items-center justify-between gap-4">
+                <p className="text-xs sm:text-sm text-[#3B4758]">
+                  <span className="font-semibold text-[#111C2D]">Sanitized between every pup.</span>{" "}
+                  Hypoallergenic shampoos &amp; low-noise dryers standard.
+                </p>
+              </div>
+            </div>
           </motion.div>
 
-          <div className="flex flex-col">
+          {/* Right numbered service ledger */}
+          <div className="lg:col-span-7 divide-y divide-[#111C2D]/12 border-t border-b border-[#111C2D]/12">
             {services.map((service, index) => {
-              const Icon = icons[index];
+              const Icon = icons[index % icons.length];
+              const meta = SERVICE_META[service.name];
+              const chapter = String(index + 1).padStart(2, "0");
+
               return (
                 <motion.div
                   key={service.name}
-                  initial={{ opacity: 0, y: 20 }}
+                  initial={{ opacity: 0, y: 14 }}
                   whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.4, delay: index * 0.08 }}
-                  className="group"
+                  viewport={{ once: true, margin: "-40px" }}
+                  transition={{ duration: 0.4, delay: index * 0.05 }}
+                  className="group py-6 sm:py-7 px-3 sm:px-4 -mx-3 sm:-mx-4 rounded-xl transition-colors duration-200 hover:bg-[#FBF6EE]"
                 >
-                  <div className={`flex items-start gap-5 py-7 border-b border-slate-200 last:border-b-0 -mx-4 px-4 rounded-lg group-hover:bg-[#F97316]/[0.05] transition-colors ${index % 2 === 1 ? "md:ml-6" : ""}`}>
-                    <div className="shrink-0 size-14 rounded-2xl bg-[#F97316]/12 flex items-center justify-center group-hover:bg-[#F97316]/20 transition-colors">
-                      <Icon className="size-6 text-[#F97316] group-hover:text-[#EA580C] transition-colors" />
+                  <div className="flex items-start gap-4 sm:gap-5">
+                    <span className="hidden sm:inline-block pt-1 font-[var(--font-display)] text-sm font-medium text-[#D95B16] w-7 shrink-0">
+                      {chapter}
+                    </span>
+
+                    <div className="shrink-0 size-11 rounded-xl bg-[#FDECE1] text-[#D95B16] flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
+                      <Icon className="size-5" aria-hidden="true" />
                     </div>
+
                     <div className="flex-1 min-w-0">
-                      <h3 className="text-xl font-semibold text-[#0F172A] mb-1">
-                        {service.name}
-                      </h3>
-                      <p className="text-base text-slate-600 leading-relaxed">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 mb-1.5">
+                        <h3 className="text-lg sm:text-xl font-semibold text-[#111C2D]">
+                          {service.name}
+                        </h3>
+                        {meta?.price !== undefined && (
+                          <span className="text-sm font-semibold text-[#111C2D]">
+                            From ${meta.price}
+                            {meta.duration ? (
+                              <span className="font-normal text-[#526072]">
+                                {" "}
+                                &middot; {meta.duration}
+                              </span>
+                            ) : null}
+                          </span>
+                        )}
+                      </div>
+
+                      <p className="text-sm sm:text-base text-[#526072] leading-relaxed mb-3">
                         {service.description}
                       </p>
+
+                      {meta && (
+                        <button
+                          type="button"
+                          onClick={() => selectServiceAndScroll(meta.slug)}
+                          className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-[#BA4A0E] hover:text-[#111C2D] transition-colors cursor-pointer"
+                        >
+                          <span>Request this service</span>
+                          <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 </motion.div>
@@ -74,13 +156,6 @@ export default function Services() {
             })}
           </div>
         </div>
-      </div>
-
-      <div className="absolute bottom-0 left-0 right-0 pointer-events-none z-10" aria-hidden="true">
-        <svg viewBox="0 0 1440 80" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-16 md:h-20 block" preserveAspectRatio="none">
-          <path d="M0,50 L200,20 L400,45 L600,10 L800,40 L1000,15 L1200,35 L1440,5 L1440,80 L0,80 Z" fill="#FFFFFF" />
-          <path d="M0,50 L200,20 L400,45 L600,10 L800,40 L1000,15 L1200,35 L1440,5" stroke="#F97316" strokeWidth="1.5" opacity="0.15" fill="none" />
-        </svg>
       </div>
     </section>
   );

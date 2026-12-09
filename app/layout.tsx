@@ -1,10 +1,21 @@
 import type { Metadata } from "next";
-import { Lora, Quicksand, Caveat } from "next/font/google";
+import { Fraunces, Plus_Jakarta_Sans, Caveat } from "next/font/google";
 import "./globals.css";
 
-const lora = Lora({ subsets: ["latin"], variable: "--font-lora" });
-const quicksand = Quicksand({ subsets: ["latin"], variable: "--font-quicksand" });
-const caveat = Caveat({ subsets: ["latin"], variable: "--font-caveat" });
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  variable: "--font-fraunces",
+});
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-jakarta",
+});
+
+const caveat = Caveat({
+  subsets: ["latin"],
+  variable: "--font-caveat",
+});
 
 export const metadata: Metadata = {
   title: {
@@ -12,11 +23,11 @@ export const metadata: Metadata = {
     template: "%s | Bubble Paws",
   },
   description:
-    "Professional mobile dog grooming that comes to you. Stress-free for dogs, convenient for owners. Serving South Austin.",
+    "One-on-one mobile dog grooming right in your South Austin driveway. No cages, no car rides, no waiting rooms — just calm, personal care.",
   openGraph: {
     title: "Bubble Paws — Mobile Dog Grooming in South Austin",
     description:
-      "Professional mobile dog grooming that comes to you. Stress-free for dogs, convenient for owners.",
+      "One-on-one mobile dog grooming right in your South Austin driveway. Stress-free for dogs, effortless for owners.",
     type: "website",
     locale: "en_US",
     siteName: "Bubble Paws",
@@ -25,10 +36,10 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Bubble Paws — Mobile Dog Grooming in South Austin",
     description:
-      "Professional mobile dog grooming that comes to you. Stress-free for dogs, convenient for owners.",
+      "One-on-one mobile dog grooming right in your South Austin driveway. Stress-free for dogs, effortless for owners.",
   },
   other: {
-    "theme-color": "#F97316",
+    "theme-color": "#D95B16",
   },
 };
 
@@ -37,9 +48,11 @@ const jsonLd = {
   "@type": "LocalBusiness",
   name: "Bubble Paws",
   description:
-    "Professional mobile dog grooming that comes to you. Stress-free for dogs, convenient for owners.",
+    "One-on-one mobile dog grooming right in your South Austin driveway. Stress-free for dogs, effortless for owners.",
   areaServed: "South Austin, TX",
+  telephone: "+1-512-555-0123",
   openingHours: "Mo-Sa 08:00-18:00",
+  priceRange: "$$",
 };
 
 export default function RootLayout({
@@ -48,9 +61,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" className="scroll-smooth">
       <body
-        className={`min-h-screen antialiased ${lora.variable} ${quicksand.variable} ${caveat.variable}`}
+        className={`min-h-screen antialiased bg-[#FBF6EE] text-[#111C2D] selection:bg-[#D95B16]/20 selection:text-[#111C2D] ${fraunces.variable} ${plusJakarta.variable} ${caveat.variable}`}
       >
         <script
           type="application/ld+json"
@@ -58,7 +71,7 @@ export default function RootLayout({
         />
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:p-4 focus:bg-[#E8722A] focus:text-white"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-full focus:bg-[#111C2D] focus:px-5 focus:py-3 focus:text-sm focus:font-semibold focus:text-[#FBF6EE] focus:shadow-lg"
         >
           Skip to content
         </a>

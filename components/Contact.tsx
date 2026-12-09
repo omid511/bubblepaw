@@ -3,7 +3,16 @@
 import { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
-import { Loader2, Phone, Mail, Clock, MapPin, Send } from "lucide-react";
+import {
+  Loader2,
+  Phone,
+  Mail,
+  Clock,
+  MapPin,
+  Send,
+  CheckCircle2,
+  RotateCcw,
+} from "lucide-react";
 import emailjs from "@emailjs/browser";
 
 import { Input } from "@/components/ui/input";
@@ -77,10 +86,7 @@ function validate(fields: FormData): FormErrors {
     !/^\+?1?\d{10,14}$/.test(fields.phone.replace(/[\s\-()]/g, ""))
   )
     errors.phone = "Enter a valid phone number.";
-  if (
-    !fields.email ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email)
-  )
+  if (!fields.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email))
     errors.email = "Enter a valid email address.";
   if (!fields.dogBreed || fields.dogBreed.trim().length < 2)
     errors.dogBreed = "Dog breed must be at least 2 characters.";
@@ -88,23 +94,27 @@ function validate(fields: FormData): FormErrors {
   return errors;
 }
 
-const fieldFade = {
-  hidden: { opacity: 0, x: -16, scale: 0.98 },
-  visible: (i: number) => ({
-    opacity: 1,
-    x: 0,
-    scale: 1,
-    transition: {
-      duration: 0.5,
-      delay: i * 0.08,
-      ease: [0.22, 1, 0.36, 1] as const,
-    },
-  }),
-};
+function getInitialFormFromParams(
+  searchParams: ReturnType<typeof useSearchParams>
+): FormData {
+  const slug = searchParams.get("service");
+  const size = searchParams.get("size");
+  const addons = searchParams.get("addons");
+
+  return {
+    ...INITIAL_FORM,
+    servicePackage: slug && SERVICE_SLUGS[slug] ? SERVICE_SLUGS[slug] : "",
+    dogSize:
+      size && (DOG_SIZES as readonly string[]).includes(size) ? size : "",
+    notes: addons ? `Requested add-ons: ${addons}` : "",
+  };
+}
 
 export default function Contact() {
   const searchParams = useSearchParams();
-  const [form, setForm] = useState<FormData>(INITIAL_FORM);
+  const [form, setForm] = useState<FormData>(() =>
+    getInitialFormFromParams(searchParams)
+  );
   const [errors, setErrors] = useState<FormErrors>({});
   const [touched, setTouched] = useState<Set<keyof FormData>>(new Set());
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -112,16 +122,39 @@ export default function Contact() {
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
-    const slug = searchParams.get("service");
-    if (slug && SERVICE_SLUGS[slug]) {
-      setForm((prev) => ({ ...prev, servicePackage: SERVICE_SLUGS[slug] }));
+    function handlePrefill(e: Event) {
+      const custom = e as CustomEvent<{
+        serviceSlug?: string;
+        dogSize?: string;
+        addons?: string[];
+      }>;
+      const detail = custom.detail;
+      if (!detail) return;
+      setForm((prev) => ({
+        ...prev,
+        servicePackage:
+          detail.serviceSlug && SERVICE_SLUGS[detail.serviceSlug]
+            ? SERVICE_SLUGS[detail.serviceSlug]
+            : prev.servicePackage,
+        dogSize:
+          detail.dogSize && (DOG_SIZES as readonly string[]).includes(detail.dogSize)
+            ? detail.dogSize
+            : prev.dogSize,
+        notes:
+          detail.addons && detail.addons.length > 0
+            ? `Requested add-ons: ${detail.addons.join(", ")}`
+            : prev.notes,
+      }));
     }
-  }, [searchParams]);
+
+    window.addEventListener("bubblepaws:prefill", handlePrefill);
+    return () => window.removeEventListener("bubblepaws:prefill", handlePrefill);
+  }, []);
 
   function handleChange(field: keyof FormData, value: string) {
-    setForm((prev) => ({ ...prev, [field]: value }));
+    const updated = { ...form, [field]: value };
+    setForm(updated);
     if (touched.has(field)) {
-      const updated = { ...form, [field]: value };
       const fieldErrors = validate(updated);
       setErrors((prev) => ({ ...prev, [field]: fieldErrors[field] }));
     }
@@ -133,8 +166,7 @@ export default function Contact() {
     setErrors((prev) => ({ ...prev, [field]: fieldErrors[field] }));
   }
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  async function submitForm() {
     setSubmitError(null);
     const allErrors = validate(form);
     if (Object.keys(allErrors).length > 0) {
@@ -152,13 +184,14 @@ export default function Contact() {
 
     function scrollSuccess() {
       setTimeout(() => {
-        document.getElementById("contact")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        document
+          .getElementById("contact")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
       }, 100);
     }
 
     if (isDemo) {
-      await new Promise((r) => setTimeout(r, 1500));
-      console.log("Contact form (demo):", form);
+      await new Promise((r) => setTimeout(r, 900));
       setSubmitted(true);
       setIsSubmitting(false);
       scrollSuccess();
@@ -170,9 +203,7 @@ export default function Contact() {
       const templateId = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID;
       const publicKey = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY;
       if (!serviceId || !templateId || !publicKey) {
-        // ponytail: no email creds configured — fall back to demo mode
-        await new Promise((r) => setTimeout(r, 1500));
-        console.log("Contact form (fallback demo - email not configured):", form);
+        await new Promise((r) => setTimeout(r, 900));
         setSubmitted(true);
         scrollSuccess();
         return;
@@ -195,11 +226,16 @@ export default function Contact() {
       scrollSuccess();
     } catch {
       setSubmitError(
-        "Something went wrong. Please try again or call us directly."
+        "We couldn't send your request right now. Please try again or call us directly."
       );
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    await submitForm();
   }
 
   function resetForm() {
@@ -210,140 +246,103 @@ export default function Contact() {
     setSubmitError(null);
   }
 
+  const phoneHref = `tel:${contact.phone.replace(/[^0-9+]/g, "")}`;
+
   if (submitted) {
     return (
-      <section id="contact" className="scroll-mt-20 bg-[#FFF8F0] py-20 min-h-[70vh] flex items-center">
-        <div className="mx-auto max-w-7xl px-6 md:px-12 w-full">
+      <section
+        id="contact"
+        className="scroll-mt-20 bg-[#FFFDF9] py-20 md:py-28 min-h-[65vh] flex items-center"
+      >
+        <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12 w-full">
           <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ type: "spring", stiffness: 300, damping: 20 }}
-            className="mx-auto max-w-lg rounded-3xl bg-white p-8 md:p-12 text-center shadow-[0_12px_60px_rgba(0,0,0,0.12)] border border-[#F97316]/10 relative overflow-hidden"
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35 }}
+            className="mx-auto max-w-xl rounded-2xl bg-[#FBF6EE] p-8 md:p-12 text-center border border-[#111C2D]/12 shadow-[0_18px_48px_rgba(17,28,45,0.08)]"
           >
-            {/* Decorative gradient background */}
-            <div className="absolute inset-0 bg-gradient-to-br from-[#FFF8F0] via-white to-[#FEF3E2] pointer-events-none" />
-
-            {/* Confetti dots */}
-            <div className="absolute top-4 left-6 text-2xl">🎉</div>
-            <div className="absolute top-8 right-8 text-xl">🐾</div>
-            <div className="absolute bottom-6 left-8 text-lg">✨</div>
-            <div className="absolute bottom-10 right-6 text-2xl">🐕</div>
-
-            <div className="relative">
-              <div className="mx-auto mb-5 size-16 rounded-full bg-gradient-to-br from-[#F97316] to-[#EA580C] flex items-center justify-center shadow-[0_4px_20px_rgba(249,115,22,0.3)]">
-                <motion.div
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
-                  transition={{ type: "spring", stiffness: 400, damping: 15, delay: 0.2 }}
-                >
-                  <svg className="size-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                  </svg>
-                </motion.div>
-              </div>
-              <h2 className="mb-3 text-2xl md:text-3xl font-[var(--font-display)] text-[#0F172A]">
-                Message sent!
-              </h2>
-              <p className="mb-8 text-slate-500 leading-relaxed">
-                Thanks! We&apos;ll get back to you within 24 hours. Need help
-                sooner? Call us at{" "}
-                <a
-                  href={`tel:${contact.phone}`}
-                  className="font-medium text-[#F97316] hover:underline"
-                >
-                  {contact.phone}
-                </a>
-              </p>
-              <Button
-                onClick={resetForm}
-                variant="outline"
-                className="rounded-full"
-              >
-                Send another message
-              </Button>
+            <div className="mx-auto mb-5 flex size-14 items-center justify-center rounded-2xl bg-[#E8F2EE] text-[#2D6351]">
+              <CheckCircle2 className="size-7" aria-hidden="true" />
             </div>
+
+            <h2 className="mb-3 font-[var(--font-display)] text-3xl font-medium text-[#111C2D]">
+              Message sent!
+            </h2>
+
+            <p className="mb-6 text-base text-[#3B4758] leading-relaxed">
+              Thanks, {form.name}. We&apos;ve received your request for{" "}
+              <span className="font-semibold text-[#111C2D]">
+                {form.servicePackage}
+              </span>{" "}
+              and will follow up within 24 hours to confirm your driveway window.
+            </p>
+
+            <div className="rounded-xl bg-[#FFFDF9] border border-[#111C2D]/10 px-5 py-4 text-sm text-[#526072] mb-7">
+              Need an appointment sooner? Call or text{" "}
+              <a
+                href={phoneHref}
+                className="font-semibold text-[#BA4A0E] hover:underline"
+              >
+                {contact.phone}
+              </a>
+              .
+            </div>
+
+            <Button
+              type="button"
+              onClick={resetForm}
+              variant="outline"
+              className="rounded-full border-[#111C2D]/20 text-[#111C2D] hover:bg-[#111C2D] hover:text-[#FBF6EE] px-6 py-5"
+            >
+              Send another message
+            </Button>
           </motion.div>
         </div>
       </section>
     );
   }
 
-  const inputFields: {
-    id: keyof FormData;
-    label: string;
-    type?: string;
-    placeholder?: string;
-    autoComplete?: string;
-    spellCheck?: boolean;
-  }[] = [
-    {
-      id: "name",
-      label: "Name",
-      type: "text",
-      placeholder: "Your name",
-      autoComplete: "name",
-    },
-    {
-      id: "phone",
-      label: "Phone",
-      type: "tel",
-      placeholder: "(512) 555-0123",
-      autoComplete: "tel",
-    },
-    {
-      id: "email",
-      label: "Email",
-      type: "email",
-      placeholder: "you@example.com",
-      autoComplete: "email",
-      spellCheck: false,
-    },
-    {
-      id: "dogBreed",
-      label: "Dog Breed",
-      type: "text",
-      placeholder: "e.g. Golden Retriever",
-    },
-  ];
-
   return (
-    <section id="contact" className="scroll-mt-20 bg-[#FFF8F0] py-12 md:py-32 px-6 md:px-12">
-      <div className="mx-auto max-w-7xl">
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.2fr] gap-8 lg:gap-20">
-          {/* Left: Info */}
+    <section
+      id="contact"
+      className="scroll-mt-20 bg-[#FFFDF9] py-18 md:py-28 pb-28 md:pb-28"
+    >
+      <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+          {/* Left: Direct contact info */}
           <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5 }}
-            className="flex flex-col gap-8"
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-50px" }}
+            transition={{ duration: 0.45 }}
+            className="lg:col-span-5 flex flex-col gap-8"
           >
             <div>
-              <p className="text-sm font-semibold text-[#F97316] uppercase tracking-wider mb-4">
-                Get in Touch
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#D95B16] mb-3">
+                06 &middot; Book Your Visit
               </p>
-              <h2 className="font-[var(--font-display)] text-3xl md:text-4xl lg:text-5xl font-normal leading-[1.1] tracking-tight text-[#0F172A] mb-5">
+              <h2 className="font-[var(--font-display)] text-3xl sm:text-4xl lg:text-5xl font-medium tracking-[-0.02em] text-[#111C2D] mb-4">
                 Let&apos;s get your pup booked
               </h2>
-              <p className="text-slate-500 text-base md:text-lg leading-relaxed">
-                Fill out the form and we&apos;ll reach out within 24 hours to
-                schedule your appointment.
+              <p className="text-base md:text-lg text-[#526072] leading-relaxed">
+                Tell us a bit about your dog and what they need. We&apos;ll reach
+                out within 24 hours with open driveway times and a clear quote.
               </p>
             </div>
 
-              <div className="space-y-4 md:space-y-5">
+            <div className="divide-y divide-[#111C2D]/10 border-t border-b border-[#111C2D]/10">
               <a
-                href={`tel:${contact.phone.replace(/[^0-9+]/g, "")}`}
-                className="flex items-center gap-4 group"
+                href={phoneHref}
+                className="flex items-center gap-4 py-4 group"
               >
-                <div className="size-12 rounded-2xl bg-[#F97316]/10 flex items-center justify-center group-hover:bg-[#F97316]/20 transition-colors">
-                  <Phone className="size-5 text-[#F97316]" />
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#FDECE1] text-[#D95B16] group-hover:bg-[#D95B16] group-hover:text-white transition-colors">
+                  <Phone className="size-4.5" aria-hidden="true" />
                 </div>
                 <div>
-                  <p className="text-xs text-[#0F172A]/40 uppercase tracking-wider">
-                    Phone
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#526072]">
+                    Call or Text
                   </p>
-                  <p className="font-medium text-[#0F172A]">
+                  <p className="text-base font-semibold text-[#111C2D] group-hover:text-[#BA4A0E] transition-colors">
                     {contact.phone}
                   </p>
                 </div>
@@ -351,44 +350,44 @@ export default function Contact() {
 
               <a
                 href={`mailto:${contact.email}`}
-                className="flex items-center gap-4 group"
+                className="flex items-center gap-4 py-4 group"
               >
-                <div className="size-12 rounded-2xl bg-[#0EA5E9]/10 flex items-center justify-center group-hover:bg-[#0EA5E9]/20 transition-colors">
-                  <Mail className="size-5 text-[#0EA5E9]" />
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#F3E9DB] text-[#111C2D] group-hover:bg-[#111C2D] group-hover:text-[#FBF6EE] transition-colors">
+                  <Mail className="size-4.5" aria-hidden="true" />
                 </div>
                 <div>
-                  <p className="text-xs text-[#0F172A]/40 uppercase tracking-wider">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#526072]">
                     Email
                   </p>
-                  <p className="font-medium text-[#0F172A]">
+                  <p className="text-base font-semibold text-[#111C2D] group-hover:text-[#BA4A0E] transition-colors">
                     {contact.email}
                   </p>
                 </div>
               </a>
 
-              <div className="flex items-center gap-4">
-                <div className="size-12 rounded-2xl bg-[#0F172A]/5 flex items-center justify-center shrink-0">
-                  <Clock className="size-5 text-[#0F172A]/40" />
+              <div className="flex items-center gap-4 py-4">
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#F3E9DB] text-[#111C2D]">
+                  <Clock className="size-4.5" aria-hidden="true" />
                 </div>
                 <div>
-                  <p className="text-xs text-[#0F172A]/40 uppercase tracking-wider">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#526072]">
                     Hours
                   </p>
-                  <p className="font-medium text-[#0F172A]">
+                  <p className="text-base font-medium text-[#111C2D]">
                     {content.footer.hours}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-4">
-                <div className="size-12 rounded-2xl bg-[#F97316]/10 flex items-center justify-center shrink-0">
-                  <MapPin className="size-5 text-[#F97316]" />
+              <div className="flex items-center gap-4 py-4">
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#E8F2EE] text-[#2D6351]">
+                  <MapPin className="size-4.5" aria-hidden="true" />
                 </div>
                 <div>
-                  <p className="text-xs text-[#0F172A]/40 uppercase tracking-wider">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#526072]">
                     Service Area
                   </p>
-                  <p className="font-medium text-[#0F172A]">
+                  <p className="text-base font-medium text-[#111C2D]">
                     {content.footer.serviceArea}
                   </p>
                 </div>
@@ -396,28 +395,25 @@ export default function Contact() {
             </div>
           </motion.div>
 
-          {/* Right: Form */}
+          {/* Right: Booking Form */}
           <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5, delay: 0.15 }}
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-50px" }}
+            transition={{ duration: 0.45, delay: 0.08 }}
+            className="lg:col-span-7"
           >
             <form
               onSubmit={handleSubmit}
               noValidate
-              className="bg-white rounded-3xl p-6 md:p-8 shadow-xl border border-[#0F172A]/5"
+              className="rounded-2xl bg-[#FBF6EE] p-6 sm:p-8 lg:p-9 border border-[#111C2D]/12 shadow-[0_14px_40px_rgba(17,28,45,0.06)]"
             >
-            <div className="space-y-4 md:space-y-5">
-                {/* Service Package select */}
-                <motion.div
-                  custom={0}
-                  variants={fieldFade}
-                  initial="hidden"
-                  whileInView="visible"
-                  viewport={{ once: true }}
-                >
-                  <Label htmlFor="servicePackage">Service Package</Label>
+              <div className="space-y-5">
+                {/* Service Package */}
+                <div>
+                  <Label htmlFor="servicePackage" className="text-[#111C2D] font-semibold">
+                    Service Package
+                  </Label>
                   <Select
                     value={form.servicePackage}
                     onValueChange={(val) =>
@@ -433,7 +429,7 @@ export default function Contact() {
                           ? "servicePackage-error"
                           : undefined
                       }
-                      className="w-full mt-1.5 rounded-xl"
+                      className="w-full mt-1.5 rounded-xl bg-[#FFFDF9] border-[#111C2D]/15 h-11"
                     >
                       <SelectValue placeholder="Select a service" />
                     </SelectTrigger>
@@ -448,148 +444,219 @@ export default function Contact() {
                   {errors.servicePackage && (
                     <p
                       id="servicePackage-error"
-                      className="mt-1.5 text-xs text-red-500"
+                      className="mt-1.5 text-xs font-medium text-[#B91C1C]"
                       role="alert"
                     >
                       {errors.servicePackage}
                     </p>
                   )}
-                </motion.div>
+                </div>
 
-                {inputFields.map((field, i) => (
-                  <motion.div
-                    key={field.id}
-                    custom={i}
-                    variants={fieldFade}
-                    initial="hidden"
-                    whileInView="visible"
-                    viewport={{ once: true }}
-                  >
-                    <Label htmlFor={field.id}>{field.label}</Label>
+                {/* Owner details grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="name" className="text-[#111C2D] font-semibold">
+                      Name
+                    </Label>
                     <Input
-                      id={field.id}
-                      type={field.type}
-                      placeholder={field.placeholder}
-                      value={form[field.id]}
-                      onChange={(e) =>
-                        handleChange(field.id, e.target.value)
-                      }
-                      onBlur={() => handleBlur(field.id)}
-                      autoComplete={field.autoComplete}
-                      spellCheck={field.spellCheck}
+                      id="name"
+                      type="text"
+                      placeholder="Your name"
+                      value={form.name}
+                      onChange={(e) => handleChange("name", e.target.value)}
+                      onBlur={() => handleBlur("name")}
+                      autoComplete="name"
                       aria-required
-                      aria-invalid={!!errors[field.id]}
-                      aria-describedby={
-                        errors[field.id]
-                          ? `${field.id}-error`
-                          : undefined
-                      }
-                      className="mt-1.5 rounded-xl"
+                      aria-invalid={!!errors.name}
+                      aria-describedby={errors.name ? "name-error" : undefined}
+                      className="mt-1.5 rounded-xl bg-[#FFFDF9] border-[#111C2D]/15 h-11"
                     />
-                    {errors[field.id] && (
+                    {errors.name && (
                       <p
-                        id={`${field.id}-error`}
-                        className="mt-1.5 text-xs text-red-500"
+                        id="name-error"
+                        className="mt-1.5 text-xs font-medium text-[#B91C1C]"
                         role="alert"
                       >
-                        {errors[field.id]}
+                        {errors.name}
                       </p>
                     )}
-                  </motion.div>
-                ))}
+                  </div>
 
-                {/* Dog Size select */}
-                <motion.div
-                  custom={4}
-                  variants={fieldFade}
-                  initial="hidden"
-                  whileInView="visible"
-                  viewport={{ once: true }}
-                >
-                  <Label htmlFor="dogSize">Dog Size</Label>
-                  <Select
-                    value={form.dogSize}
-                    onValueChange={(val) =>
-                      handleChange("dogSize", val ?? "")
-                    }
-                  >
-                    <SelectTrigger
-                      id="dogSize"
+                  <div>
+                    <Label htmlFor="phone" className="text-[#111C2D] font-semibold">
+                      Phone
+                    </Label>
+                    <Input
+                      id="phone"
+                      type="tel"
+                      placeholder="(512) 555-0123"
+                      value={form.phone}
+                      onChange={(e) => handleChange("phone", e.target.value)}
+                      onBlur={() => handleBlur("phone")}
+                      autoComplete="tel"
                       aria-required
-                      aria-invalid={!!errors.dogSize}
-                      aria-describedby={
-                        errors.dogSize ? "dogSize-error" : undefined
-                      }
-                      className="w-full mt-1.5 rounded-xl"
-                    >
-                      <SelectValue placeholder="Select a size" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {DOG_SIZES.map((size) => (
-                        <SelectItem key={size} value={size}>
-                          {size}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {errors.dogSize && (
+                      aria-invalid={!!errors.phone}
+                      aria-describedby={errors.phone ? "phone-error" : undefined}
+                      className="mt-1.5 rounded-xl bg-[#FFFDF9] border-[#111C2D]/15 h-11"
+                    />
+                    {errors.phone && (
+                      <p
+                        id="phone-error"
+                        className="mt-1.5 text-xs font-medium text-[#B91C1C]"
+                        role="alert"
+                      >
+                        {errors.phone}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <Label htmlFor="email" className="text-[#111C2D] font-semibold">
+                    Email
+                  </Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    placeholder="you@example.com"
+                    value={form.email}
+                    onChange={(e) => handleChange("email", e.target.value)}
+                    onBlur={() => handleBlur("email")}
+                    autoComplete="email"
+                    spellCheck={false}
+                    aria-required
+                    aria-invalid={!!errors.email}
+                    aria-describedby={errors.email ? "email-error" : undefined}
+                    className="mt-1.5 rounded-xl bg-[#FFFDF9] border-[#111C2D]/15 h-11"
+                  />
+                  {errors.email && (
                     <p
-                      id="dogSize-error"
-                      className="mt-1.5 text-xs text-red-500"
+                      id="email-error"
+                      className="mt-1.5 text-xs font-medium text-[#B91C1C]"
                       role="alert"
                     >
-                      {errors.dogSize}
+                      {errors.email}
                     </p>
                   )}
-                </motion.div>
+                </div>
+
+                {/* Dog details grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="dogBreed" className="text-[#111C2D] font-semibold">
+                      Dog Breed
+                    </Label>
+                    <Input
+                      id="dogBreed"
+                      type="text"
+                      placeholder="e.g. Golden Retriever"
+                      value={form.dogBreed}
+                      onChange={(e) => handleChange("dogBreed", e.target.value)}
+                      onBlur={() => handleBlur("dogBreed")}
+                      aria-required
+                      aria-invalid={!!errors.dogBreed}
+                      aria-describedby={
+                        errors.dogBreed ? "dogBreed-error" : undefined
+                      }
+                      className="mt-1.5 rounded-xl bg-[#FFFDF9] border-[#111C2D]/15 h-11"
+                    />
+                    {errors.dogBreed && (
+                      <p
+                        id="dogBreed-error"
+                        className="mt-1.5 text-xs font-medium text-[#B91C1C]"
+                        role="alert"
+                      >
+                        {errors.dogBreed}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <Label htmlFor="dogSize" className="text-[#111C2D] font-semibold">
+                      Dog Size
+                    </Label>
+                    <Select
+                      value={form.dogSize}
+                      onValueChange={(val) =>
+                        handleChange("dogSize", val ?? "")
+                      }
+                    >
+                      <SelectTrigger
+                        id="dogSize"
+                        aria-required
+                        aria-invalid={!!errors.dogSize}
+                        aria-describedby={
+                          errors.dogSize ? "dogSize-error" : undefined
+                        }
+                        className="w-full mt-1.5 rounded-xl bg-[#FFFDF9] border-[#111C2D]/15 h-11"
+                      >
+                        <SelectValue placeholder="Select a size" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {DOG_SIZES.map((size) => (
+                          <SelectItem key={size} value={size}>
+                            {size}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {errors.dogSize && (
+                      <p
+                        id="dogSize-error"
+                        className="mt-1.5 text-xs font-medium text-[#B91C1C]"
+                        role="alert"
+                      >
+                        {errors.dogSize}
+                      </p>
+                    )}
+                  </div>
+                </div>
 
                 {/* Notes */}
-                <motion.div
-                  custom={5}
-                  variants={fieldFade}
-                  initial="hidden"
-                  whileInView="visible"
-                  viewport={{ once: true }}
-                >
-                  <Label htmlFor="notes">Notes</Label>
+                <div>
+                  <Label htmlFor="notes" className="text-[#111C2D] font-semibold">
+                    Notes{" "}
+                    <span className="font-normal text-[#526072]">(optional)</span>
+                  </Label>
                   <Textarea
                     id="notes"
-                    placeholder="Any special requests or notes..."
+                    rows={3}
+                    placeholder="Shy around dryers, preferred days of the week, add-ons..."
                     value={form.notes}
-                    onChange={(e) =>
-                      handleChange("notes", e.target.value)
-                    }
-                    className="mt-1.5 rounded-xl"
+                    onChange={(e) => handleChange("notes", e.target.value)}
+                    className="mt-1.5 rounded-xl bg-[#FFFDF9] border-[#111C2D]/15"
                   />
-                </motion.div>
+                </div>
 
                 {submitError && (
-                  <p className="text-sm text-red-500" role="alert">
-                    {submitError}
-                  </p>
+                  <div
+                    role="alert"
+                    className="rounded-xl border border-[#B91C1C]/25 bg-red-50 px-4 py-3 flex items-center justify-between gap-3"
+                  >
+                    <p className="text-sm text-[#B91C1C]">{submitError}</p>
+                    <button
+                      type="button"
+                      onClick={submitForm}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#B91C1C] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#991B1B] cursor-pointer"
+                    >
+                      <RotateCcw className="size-3" aria-hidden="true" />
+                      Retry
+                    </button>
+                  </div>
                 )}
 
-                <motion.div
-                  custom={6}
-                  variants={fieldFade}
-                  initial="hidden"
-                  whileInView="visible"
-                  viewport={{ once: true }}
+                <Button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="w-full bg-[#D95B16] hover:bg-[#BA4A0E] text-white rounded-full py-6 text-base font-semibold shadow-[0_10px_28px_rgba(217,91,22,0.24)] transition-all cursor-pointer"
                 >
-                  <Button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="w-full bg-[#F97316] hover:bg-[#EA580C] text-white rounded-full py-6 text-base font-semibold shadow-[0_4px_20px_rgba(249,115,22,0.3)] hover:shadow-[0_6px_28px_rgba(249,115,22,0.4)] transition-all"
-                  >
-                    {isSubmitting && (
-                      <Loader2 className="mr-2 size-4 animate-spin" />
-                    )}
-                    {!isSubmitting && (
-                      <Send className="mr-2 size-4" />
-                    )}
-                    {isSubmitting ? "Sending..." : "Send Message"}
-                  </Button>
-                </motion.div>
+                  {isSubmitting ? (
+                    <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Send className="mr-2 size-4" aria-hidden="true" />
+                  )}
+                  {isSubmitting ? "Sending..." : "Send Message"}
+                </Button>
               </div>
             </form>
           </motion.div>
