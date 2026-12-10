@@ -13,9 +13,9 @@ A bespoke, editorial-warm single-page marketing and booking website for **Bubble
 
 ## Demo
 
-> **Presentation walkthrough video coming soon.**
->
-> _Placeholder for upcoming recorded walkthrough showcasing mobile/desktop responsiveness, interactive dog-size pricing estimation, gallery lightbox controls, and booking form pre-fill._
+[![Mobile Full Groom pricing and booking handoff in demo mode](docs/demo.webp)](https://github.com/omid511/bubblepaw/releases/download/v0.1.0/demo.mp4)
+
+[Watch the demo (MP4)](https://github.com/omid511/bubblepaw/releases/download/v0.1.0/demo.mp4) · The walkthrough does not send an email.
 
 ---
 
@@ -25,7 +25,7 @@ A bespoke, editorial-warm single-page marketing and booking website for **Bubble
 - **Zero-Friction Above the Fold:** Immediate first-paint value proposition, booking CTA, direct click-to-call, trust proof points, and real studio photography on both mobile and desktop — no blocking intro curtain.
 - **Interactive Size-Tier Pricing Estimator:** Visitors toggle dog size (`Small`, `Medium`, `Large`) and optional add-ons (`Teeth Brushing`, `De-shed Treatment`) to see live estimated pricing, then click **Book** to pre-populate the booking form with their selected service, size, and add-ons.
 - **User-Controlled Gallery & Lightbox:** Seamless horizontal before-and-after strip with explicit **Pause / Play**, **Previous / Next** step buttons, drag support, keyboard-accessible lightbox navigation, and automatic `prefers-reduced-motion` compliance.
-- **Mobile-First & Accessible (WCAG AA):** Smart floating mobile booking/call pill that hides when the contact form is visible, skip-to-content link, semantic landmarks, live ARIA validation errors, JSON-LD `LocalBusiness` metadata, and EmailJS integration with demo fallback.
+- **Mobile and Keyboard Support:** Mobile booking/call shortcuts, a skip link, semantic landmarks, focus restoration in the lightbox, and live form validation.
 - **Config-Driven Content:** All business copy, prices, services, reviews, and contact details live in [`config/`](config/) so updates require zero component edits.
 
 ---

@@ -31,3 +31,9 @@ jobs:
         env:
           NEXT_PUBLIC_DEMO: "true"
         run: bun run build
+
+      - name: Install Playwright Chromium
+        run: bunx playwright install --with-deps chromium
+
+      - name: Run Playwright tests
+        run: bunx playwright test

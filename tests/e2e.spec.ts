@@ -37,6 +37,26 @@ test.describe("Bubble Paws E2E", () => {
     await expect(page.getByRole("link", { name: "Pricing" }).first()).toBeVisible();
   });
 
+  test("mobile Full Groom estimate and booking include selected add-on", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+
+    const pricing = page.locator("#pricing");
+    await pricing.getByRole("radio", { name: /^Large\b/ }).click();
+    await expect(pricing.getByText("$110", { exact: true })).toBeVisible();
+    await pricing.getByRole("button", { name: /^Teeth Brushing\b/ }).click();
+    await expect(pricing.getByText("$120", { exact: true })).toBeVisible();
+    await pricing.getByRole("link", { name: "Book Full Groom", exact: true }).click();
+
+    const contact = page.locator("#contact");
+    await expect(contact.getByRole("combobox", { name: "Service Package" })
+      .getByText("Full Groom (~90 min)", { exact: true })).toBeVisible();
+    await expect(contact.getByRole("combobox", { name: "Dog Size" })
+      .getByText("Large (50+ lbs)", { exact: true })).toBeVisible();
+    await expect(contact.getByRole("textbox", { name: /^Notes\b/ }))
+      .toHaveValue("Requested add-ons: Teeth Brushing");
+  });
+
   test("contact form shows validation errors on empty submit", async ({ page }) => {
     await page.goto("/");
 
@@ -81,6 +101,26 @@ test.describe("Bubble Paws E2E", () => {
     const afterLabels = page.locator("#gallery span").filter({ hasText: /^After$/ });
     await expect(beforeLabels).toHaveCount(12);
     await expect(afterLabels).toHaveCount(12);
+  });
+
+  test("gallery keyboard navigation restores focus to the opening photo", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+
+    const opener = page.getByRole("button", {
+      name: "View Max, Goldendoodle before and after photo",
+      exact: true,
+    }).first();
+    await opener.press("Enter");
+
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toHaveAccessibleName("Max before and after grooming photo");
+    await expect(dialog.getByRole("button", { name: "Close photo lightbox" })).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(dialog).toHaveAccessibleName("Bella before and after grooming photo");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(opener).toBeFocused();
   });
 
   test("404 page shows for nonexistent routes", async ({ page }) => {

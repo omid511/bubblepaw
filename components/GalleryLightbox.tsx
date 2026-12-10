@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
 import Image from "next/image";
@@ -26,6 +26,19 @@ export function GalleryLightbox({
   onPrev,
   onNext,
 }: GalleryLightboxProps) {
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const opener = document.activeElement;
+    closeButtonRef.current?.focus({ preventScroll: true });
+
+    return () => {
+      if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
+    };
+  }, [isOpen]);
+
   useEffect(() => {
     if (!isOpen) return;
 
@@ -61,6 +74,7 @@ export function GalleryLightbox({
           <div className="absolute inset-0 bg-[#111C2D]/80 backdrop-blur-md" />
 
           <button
+            ref={closeButtonRef}
             type="button"
             onClick={onClose}
             aria-label="Close photo lightbox"
